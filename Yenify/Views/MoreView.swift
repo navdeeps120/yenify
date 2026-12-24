@@ -6,11 +6,13 @@ struct MoreView: View {
         NavigationStack {
             List {
                 NavigationLink("Accounts") { AccountsView() }
+                    .listRowBackground(Theme.card)
                 NavigationLink("Categories") { CategoriesView() }
+                    .listRowBackground(Theme.card)
                 NavigationLink("Exchange rates") { SettingsView() }
+                    .listRowBackground(Theme.card)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper.ignoresSafeArea())
+            .yenifyScreen()
             .navigationTitle("More")
         }
     }
@@ -47,7 +49,9 @@ struct AccountsView: View {
                     }
                 }
             }
+            .listRowBackground(Theme.card)
         }
+        .yenifyScreen()
         .navigationTitle("Accounts")
         .toolbar {
             Button {
@@ -97,6 +101,8 @@ struct AccountEditor: View {
                 Toggle("Archived", isOn: $archived)
             }
         }
+        .yenifyScreen()
+        .listRowBackground(Theme.card)
         .navigationTitle(account == nil ? "New account" : "Edit account")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -157,6 +163,7 @@ struct CategoriesView: View {
                         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .listRowBackground(Theme.card)
             ForEach(categories, id: \.id) { category in
                 HStack {
                     Text(category.name)
@@ -178,7 +185,9 @@ struct CategoriesView: View {
                     .disabled(category.isFeeCategory)
                 }
             }
+            .listRowBackground(Theme.card)
         }
+        .yenifyScreen()
         .navigationTitle("Categories")
     }
 
@@ -204,6 +213,7 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
             }
+            .listRowBackground(Theme.card)
             Section("Rates versus JPY") {
                 ForEach(rates, id: \.currencyCode) { rate in
                     HStack {
@@ -218,10 +228,13 @@ struct SettingsView: View {
                     }
                 }
             }
+            .listRowBackground(Theme.card)
             Section {
                 Button("Save rates") { save() }
             }
+            .listRowBackground(Theme.card)
         }
+        .yenifyScreen()
         .navigationTitle("Exchange rates")
         .onAppear {
             RateTable.ensureDefaults(in: context)

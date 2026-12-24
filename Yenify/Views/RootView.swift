@@ -40,6 +40,9 @@ struct RootView: View {
                 .tag(AppTab.more)
         }
         .tint(Theme.accent)
+        .preferredColorScheme(.dark)
+        .toolbarBackground(Theme.card, for: .tabBar)
+        .toolbarColorScheme(.dark, for: .tabBar)
         .onAppear {
             SeedData.bootstrapIfNeeded(in: context)
             WidgetSync.importPendingExpenses(into: context)

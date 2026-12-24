@@ -77,16 +77,18 @@ struct YenifyWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Yenify")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(red: 0.690, green: 0.635, blue: 0.580))
             Text("\(entry.snapshot.monthSpendJPY) JPY")
                 .font(.title3.weight(.semibold))
+                .foregroundStyle(Color(red: 0.965, green: 0.945, blue: 0.918))
             Text("Left \(entry.snapshot.budgetRemainingJPY) JPY")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(red: 0.690, green: 0.635, blue: 0.580))
 
             if family != .systemSmall {
                 Text("Total \(entry.snapshot.totalJPY) JPY")
                     .font(.caption)
+                    .foregroundStyle(Color(red: 0.965, green: 0.945, blue: 0.918))
             }
 
             Spacer(minLength: 0)
@@ -105,11 +107,12 @@ struct YenifyWidgetView: View {
             Link(destination: URL(string: "yenify://add")!) {
                 Text("Add expense")
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.910, green: 0.420, blue: 0.310))
             }
         }
         .padding(4)
         .containerBackground(for: .widget) {
-            Color(red: 0.965, green: 0.945, blue: 0.910)
+            Color(red: 0.071, green: 0.063, blue: 0.055)
         }
     }
 
@@ -122,9 +125,10 @@ struct YenifyWidgetView: View {
         )) {
             Text(amount)
                 .font(.caption2.weight(.semibold))
+                .foregroundStyle(Color(red: 0.965, green: 0.945, blue: 0.918))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(.white.opacity(0.7))
+                .background(Color(red: 0.145, green: 0.125, blue: 0.110))
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)

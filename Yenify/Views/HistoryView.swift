@@ -35,6 +35,7 @@ struct HistoryView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section {
                     if filtered.isEmpty {
@@ -53,9 +54,9 @@ struct HistoryView: View {
                     }
                     .onDelete(perform: delete)
                 }
+                .listRowBackground(Theme.card)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper.ignoresSafeArea())
+            .yenifyScreen()
             .navigationTitle("History")
             .sheet(isPresented: Binding(
                 get: { editing != nil },

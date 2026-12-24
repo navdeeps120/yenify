@@ -36,7 +36,7 @@ struct HomeView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.paper.ignoresSafeArea())
+            .yenifyScreen()
             .navigationTitle("Yenify")
         }
     }
@@ -60,6 +60,7 @@ struct HomeView: View {
             labeled("All accounts", Money.formatJPY(LedgerMath.jpyNetWorth(accounts: liveAccounts, entries: entries, table: table)))
         }
         .yenifyCard()
+        .foregroundStyle(Theme.ink)
     }
 
     private var progress: Double {
@@ -125,6 +126,7 @@ struct HomeView: View {
             }
         }
         .yenifyCard()
+        .foregroundStyle(Theme.ink)
     }
 
     private var recentCard: some View {
@@ -140,6 +142,7 @@ struct HomeView: View {
             }
         }
         .yenifyCard()
+        .foregroundStyle(Theme.ink)
     }
 
     private func labeled(_ title: String, _ value: String) -> some View {
@@ -163,6 +166,7 @@ struct EntryRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.ink)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(Theme.muted)

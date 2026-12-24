@@ -32,6 +32,7 @@ struct BudgetsView: View {
                             .monospacedDigit()
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section("Category budgets in JPY") {
                     ForEach(liveCategories, id: \.id) { category in
@@ -54,13 +55,14 @@ struct BudgetsView: View {
                         .padding(.vertical, 4)
                     }
                 }
+                .listRowBackground(Theme.card)
 
                 Section {
                     Button("Save budgets") { save() }
                 }
+                .listRowBackground(Theme.card)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper.ignoresSafeArea())
+            .yenifyScreen()
             .navigationTitle("Budgets")
             .onAppear(perform: loadDrafts)
             .onChange(of: monthDate) { _, _ in loadDrafts() }

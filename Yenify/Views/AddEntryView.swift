@@ -144,8 +144,8 @@ struct AddEntryView: View {
                         .font(.headline)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.paper.ignoresSafeArea())
+            .yenifyScreen()
+            .listRowBackground(Theme.card)
             .navigationTitle(editing == nil ? "Add" : "Edit")
             .onAppear(perform: loadIfNeeded)
             .onChange(of: kind) { _, _ in
