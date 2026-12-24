@@ -81,6 +81,7 @@ enum WidgetSync {
             let entry = LedgerEntry(
                 kind: .expense,
                 date: item.createdAt,
+                title: "Widget expense",
                 note: "Added from widget",
                 accountID: account.id,
                 categoryID: categoryUUID,

@@ -6,6 +6,7 @@ final class LedgerEntry {
     var id: UUID
     var kindRaw: String
     var date: Date
+    var title: String = ""
     var note: String
     var payee: String
 
@@ -33,6 +34,7 @@ final class LedgerEntry {
         id: UUID = UUID(),
         kind: EntryKind,
         date: Date,
+        title: String = "",
         note: String = "",
         payee: String = "",
         accountID: UUID,
@@ -55,6 +57,7 @@ final class LedgerEntry {
         self.id = id
         self.kindRaw = kind.rawValue
         self.date = date
+        self.title = title
         self.note = note
         self.payee = payee
         self.accountID = accountID
@@ -78,5 +81,13 @@ final class LedgerEntry {
     var kind: EntryKind {
         get { EntryKind(rawValue: kindRaw) ?? .expense }
         set { kindRaw = newValue.rawValue }
+    }
+
+    var displayTitle: String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        if !payee.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return payee }
+        if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return note }
+        return kind.title
     }
 }

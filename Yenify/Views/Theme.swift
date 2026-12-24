@@ -35,6 +35,40 @@ struct YenifyScreenBackground: ViewModifier {
     }
 }
 
+struct KeyboardDoneBar: ViewModifier {
+    var isVisible: Bool
+    var onDone: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar(isVisible ? .hidden : .automatic, for: .tabBar)
+            .safeAreaInset(edge: .bottom) {
+                if isVisible {
+                    HStack {
+                        Spacer()
+                        Button("Done", action: onDone)
+                            .font(.body.weight(.semibold))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.card)
+                    .overlay(alignment: .top) {
+                        Rectangle()
+                            .fill(Theme.line)
+                            .frame(height: 1)
+                    }
+                }
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done", action: onDone)
+                }
+            }
+    }
+}
+
 extension View {
     func yenifyCard() -> some View {
         modifier(CardBackground())
@@ -42,5 +76,9 @@ extension View {
 
     func yenifyScreen() -> some View {
         modifier(YenifyScreenBackground())
+    }
+
+    func keyboardDoneBar(isVisible: Bool, onDone: @escaping () -> Void) -> some View {
+        modifier(KeyboardDoneBar(isVisible: isVisible, onDone: onDone))
     }
 }

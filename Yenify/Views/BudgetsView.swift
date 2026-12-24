@@ -26,19 +26,50 @@ struct BudgetsView: View {
         NavigationStack {
             List {
                 Section {
-                    DatePicker("Month", selection: $monthDate, displayedComponents: .date)
                     HStack {
-                        Text("Spent")
+                        Button {
+                            shiftMonth(-1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                        }
+                        Spacer()
+                        VStack(spacing: 2) {
+                            Text(monthTitle)
+                                .font(.headline)
+                            Text("Monthly budget")
+                                .font(.caption)
+                                .foregroundStyle(Theme.muted)
+                        }
+                        Spacer()
+                        Button {
+                            shiftMonth(1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                        }
+                    }
+                    Picker("Month", selection: monthBinding) {
+                        ForEach(1...12, id: \.self) { value in
+                            Text(monthName(value)).tag(value)
+                        }
+                    }
+                    Picker("Year", selection: yearBinding) {
+                        ForEach(yearChoices, id: \.self) { value in
+                            Text(String(value)).tag(value)
+                        }
+                    }
+                    HStack {
+                        Text("Spent this month")
                         Spacer()
                         Text(Money.formatJPY(LedgerMath.monthSpendJPY(entries: entries, year: year, month: month)))
                             .monospacedDigit()
                     }
                     HStack {
-                        Text("Budgeted")
+                        Text("Budgeted this month")
                         Spacer()
                         Text(Money.formatJPY(totalBudget))
                             .monospacedDigit()
                     }
+                    Button("Copy previous month") { copyPreviousMonth() }
                 }
                 .listRowBackground(Theme.card)
 
@@ -59,7 +90,7 @@ struct BudgetsView: View {
                 }
                 .listRowBackground(Theme.card)
 
-                Section("Category budgets in JPY") {
+                Section("Category budgets for \(monthTitle)") {
                     ForEach(liveCategories, id: \.id) { category in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -92,7 +123,9 @@ struct BudgetsView: View {
                 .listRowBackground(Theme.card)
             }
             .yenifyScreen()
-            .scrollDismissesKeyboard(.interactively)
+            .keyboardDoneBar(isVisible: focusedField != nil) {
+                focusedField = nil
+            }
             .navigationTitle("Budgets")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -100,10 +133,6 @@ struct BudgetsView: View {
                         focusedField = nil
                         save()
                     }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { focusedField = nil }
                 }
             }
             .onAppear(perform: loadDrafts)
@@ -119,6 +148,55 @@ struct BudgetsView: View {
 
     private var trimmedNewCategory: String {
         newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var monthTitle: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter.string(from: monthDate)
+    }
+
+    private var yearChoices: [Int] {
+        let current = Calendar.current.component(.year, from: Date())
+        return Array((current - 3)...(current + 2))
+    }
+
+    private var monthBinding: Binding<Int> {
+        Binding(
+            get: { month },
+            set: { newMonth in
+                monthDate = Calendar.current.date(from: DateComponents(year: year, month: newMonth, day: 1)) ?? monthDate
+            }
+        )
+    }
+
+    private var yearBinding: Binding<Int> {
+        Binding(
+            get: { year },
+            set: { newYear in
+                monthDate = Calendar.current.date(from: DateComponents(year: newYear, month: month, day: 1)) ?? monthDate
+            }
+        )
+    }
+
+    private func monthName(_ value: Int) -> String {
+        DateFormatter().monthSymbols[value - 1]
+    }
+
+    private func shiftMonth(_ delta: Int) {
+        monthDate = Calendar.current.date(byAdding: .month, value: delta, to: monthDate) ?? monthDate
+    }
+
+    private func copyPreviousMonth() {
+        guard let previous = Calendar.current.date(byAdding: .month, value: -1, to: monthDate) else { return }
+        let previousYear = Calendar.current.component(.year, from: previous)
+        let previousMonth = Calendar.current.component(.month, from: previous)
+        for category in liveCategories {
+            let amount = budgets.first(where: {
+                $0.categoryID == category.id && $0.year == previousYear && $0.month == previousMonth
+            })?.amountJPY ?? 0
+            drafts[category.id] = amount == 0 ? "" : Money.format(amount)
+        }
     }
 
     private var totalBudget: Decimal {

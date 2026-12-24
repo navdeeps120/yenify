@@ -4,6 +4,7 @@ import SwiftData
 struct EntryDraft {
     var kind: EntryKind
     var date: Date
+    var title: String
     var note: String
     var payee: String
     var account: Account
@@ -26,6 +27,7 @@ enum EntryWriterError: LocalizedError {
     case missingPayee
     case sameAccount
     case missingFeeCategory
+    case missingTitle
 
     var errorDescription: String? {
         switch self {
@@ -36,6 +38,7 @@ enum EntryWriterError: LocalizedError {
         case .missingPayee: return "Enter the other person's name."
         case .sameAccount: return "Choose two different accounts."
         case .missingFeeCategory: return "Fees category is missing."
+        case .missingTitle: return "Enter a title for this transaction."
         }
     }
 }
@@ -43,6 +46,9 @@ enum EntryWriterError: LocalizedError {
 enum EntryWriter {
     static func save(_ draft: EntryDraft, context: ModelContext, table: [String: Decimal]) throws {
         guard draft.originalAmount > 0 else { throw EntryWriterError.invalidAmount }
+        guard !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw EntryWriterError.missingTitle
+        }
 
         switch draft.kind {
         case .expense, .income:
@@ -92,6 +98,7 @@ enum EntryWriter {
             LedgerEntry(
                 kind: draft.kind,
                 date: draft.date,
+                title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
                 note: draft.note,
                 payee: draft.payee,
                 accountID: draft.account.id,
@@ -137,6 +144,7 @@ enum EntryWriter {
         let transfer = LedgerEntry(
             kind: .ownTransfer,
             date: draft.date,
+            title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             note: draft.note,
             accountID: draft.account.id,
             counterAccountID: destination.id,
@@ -173,6 +181,7 @@ enum EntryWriter {
         let payment = LedgerEntry(
             kind: .paySomeone,
             date: draft.date,
+            title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             note: draft.note,
             payee: draft.payee.trimmingCharacters(in: .whitespacesAndNewlines),
             accountID: draft.account.id,
@@ -208,6 +217,7 @@ enum EntryWriter {
             LedgerEntry(
                 kind: .fee,
                 date: draft.date,
+                title: parent.isATM ? "ATM fee" : "Transfer fee",
                 note: parent.isATM ? "ATM fee" : "Transfer fee",
                 payee: draft.payee,
                 accountID: draft.account.id,

@@ -17,9 +17,21 @@ struct AddEntryView: View {
     @State private var accountID: UUID?
     @State private var counterAccountID: UUID?
     @State private var categoryID: UUID?
+    @State private var title = ""
     @State private var payee = ""
     @State private var note = ""
     @State private var date = Date()
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable {
+        case title
+        case amount
+        case rate
+        case received
+        case payee
+        case fee
+        case note
+    }
     @State private var rateText = ""
     @State private var receivedText = ""
     @State private var includeFee = false
@@ -36,6 +48,12 @@ struct AddEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Title") {
+                    TextField("What is this transaction?", text: $title)
+                        .focused($focusedField, equals: .title)
+                        .submitLabel(.next)
+                }
+
                 Section {
                     Picker("Type", selection: $kind) {
                         Text("Expense").tag(EntryKind.expense)
@@ -50,6 +68,7 @@ struct AddEntryView: View {
                 Section("Amount") {
                     TextField("0.00", text: $amountText)
                         .keyboardType(.decimalPad)
+                        .focused($focusedField, equals: .amount)
                     if kind != .ownTransfer {
                         Picker("Currency", selection: $currency) {
                             ForEach(Money.supportedCurrencies, id: \.self) { code in
@@ -60,6 +79,7 @@ struct AddEntryView: View {
                     if needsAccountRate {
                         TextField(ratePlaceholder, text: $rateText)
                             .keyboardType(.decimalPad)
+                            .focused($focusedField, equals: .rate)
                         if let preview = accountPreview {
                             Text(preview)
                                 .font(.footnote)
@@ -84,8 +104,10 @@ struct AddEntryView: View {
                         if needsTransferRate {
                             TextField(transferRatePlaceholder, text: $rateText)
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .rate)
                             TextField("Amount received", text: $receivedText)
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .received)
                             if let preview = transferPreview {
                                 Text(preview)
                                     .font(.footnote)
@@ -99,6 +121,7 @@ struct AddEntryView: View {
                     Section("Details") {
                         if kind == .paySomeone {
                             TextField("Payee name", text: $payee)
+                                .focused($focusedField, equals: .payee)
                         }
                         Picker("Category", selection: $categoryID) {
                             Text("Choose category").tag(Optional<UUID>.none)
@@ -115,6 +138,7 @@ struct AddEntryView: View {
                         if includeFee {
                             TextField("Fee in \(account?.currencyCode ?? "account currency")", text: $feeText)
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .fee)
                             if kind == .ownTransfer && isATM {
                                 HStack {
                                     ForEach(["0.00", "110.00", "220.00", "330.00"], id: \.self) { chip in
@@ -130,6 +154,7 @@ struct AddEntryView: View {
                 Section("When") {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note", text: $note)
+                        .focused($focusedField, equals: .note)
                 }
 
                 if let errorMessage {
@@ -140,13 +165,27 @@ struct AddEntryView: View {
                 }
 
                 Section {
-                    Button(editing == nil ? "Save" : "Update") { save() }
+                    Button(editing == nil ? "Save" : "Update") {
+                        focusedField = nil
+                        save()
+                    }
                         .font(.headline)
                 }
             }
             .yenifyScreen()
             .listRowBackground(Theme.card)
+            .keyboardDoneBar(isVisible: focusedField != nil) {
+                focusedField = nil
+            }
             .navigationTitle(editing == nil ? "Add" : "Edit")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(editing == nil ? "Save" : "Update") {
+                        focusedField = nil
+                        save()
+                    }
+                }
+            }
             .onAppear(perform: loadIfNeeded)
             .onChange(of: kind) { _, _ in
                 if kind == .ownTransfer, let account {
@@ -232,6 +271,7 @@ struct AddEntryView: View {
         accountID = entry.accountID
         counterAccountID = entry.counterAccountID
         categoryID = entry.categoryID
+        title = entry.displayTitle
         payee = entry.payee
         note = entry.note
         date = entry.date
@@ -296,6 +336,10 @@ struct AddEntryView: View {
             errorMessage = "Add an account first."
             return
         }
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = EntryWriterError.missingTitle.errorDescription
+            return
+        }
         guard let amount = Money.parse(amountText), amount > 0 else {
             errorMessage = EntryWriterError.invalidAmount.errorDescription
             return
@@ -317,6 +361,7 @@ struct AddEntryView: View {
         let draft = EntryDraft(
             kind: kind,
             date: date,
+            title: title,
             note: note,
             payee: payee,
             account: account,
@@ -340,6 +385,7 @@ struct AddEntryView: View {
                 dismiss()
             } else {
                 amountText = ""
+                title = ""
                 note = ""
                 payee = ""
                 errorMessage = nil

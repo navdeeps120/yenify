@@ -103,11 +103,15 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Accounts")
                 .font(.headline)
+            Text("Remaining balance after all transactions")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
             if liveAccounts.isEmpty {
                 Text("Add a bank, card, or cash account.")
                     .foregroundStyle(Theme.muted)
             }
             ForEach(liveAccounts, id: \.id) { account in
+                let remaining = LedgerMath.balance(for: account, entries: entries)
                 HStack {
                     Image(systemName: account.type.symbol)
                         .foregroundStyle(Theme.accent)
@@ -115,13 +119,18 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(account.name)
                             .font(.body.weight(.medium))
-                        Text(account.type.title)
+                        Text("\(account.type.title) · \(account.currencyCode)")
                             .font(.caption)
                             .foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Text(Money.format(LedgerMath.balance(for: account, entries: entries), currency: account.currencyCode))
-                        .font(.body.monospacedDigit())
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(Money.format(remaining, currency: account.currencyCode))
+                            .font(.body.monospacedDigit().weight(.semibold))
+                        Text("Remaining")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.muted)
+                    }
                 }
             }
         }
@@ -186,25 +195,17 @@ struct EntryRow: View {
     }
 
     private var title: String {
-        switch entry.kind {
-        case .expense:
-            return categories.first(where: { $0.id == entry.categoryID })?.name ?? "Expense"
-        case .income:
-            return entry.payee.isEmpty ? "Income" : entry.payee
-        case .ownTransfer:
-            let dest = accounts.first(where: { $0.id == entry.counterAccountID })?.name ?? "Account"
-            return entry.isATM ? "ATM to \(dest)" : "Transfer to \(dest)"
-        case .paySomeone:
-            return entry.payee.isEmpty ? "Payment" : entry.payee
-        case .fee:
-            return entry.isATM ? "ATM fee" : "Transfer fee"
-        }
+        entry.displayTitle
     }
 
     private var subtitle: String {
         let account = accounts.first(where: { $0.id == entry.accountID })?.name ?? "Account"
         let date = entry.date.formatted(date: .abbreviated, time: .omitted)
-        return "\(account) · \(date)"
+        let category = categories.first(where: { $0.id == entry.categoryID })?.name
+        if let category, entry.kind.isSpending {
+            return "\(category) · \(account) · \(date)"
+        }
+        return "\(entry.kind.title) · \(account) · \(date)"
     }
 
     private var amountText: String {

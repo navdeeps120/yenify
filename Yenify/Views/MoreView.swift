@@ -43,9 +43,14 @@ struct AccountsView: View {
                                 .foregroundStyle(Theme.muted)
                         }
                         Spacer()
-                        Text(Money.format(LedgerMath.balance(for: account, entries: entries), currency: account.currencyCode))
-                            .foregroundStyle(Theme.ink)
-                            .monospacedDigit()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(Money.format(LedgerMath.balance(for: account, entries: entries), currency: account.currencyCode))
+                                .foregroundStyle(Theme.ink)
+                                .monospacedDigit()
+                            Text("Remaining")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.muted)
+                        }
                     }
                 }
             }
