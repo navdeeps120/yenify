@@ -9,6 +9,14 @@ struct BudgetsView: View {
 
     @State private var monthDate = Date()
     @State private var drafts: [UUID: String] = [:]
+    @State private var newCategoryName = ""
+    @State private var categoryMessage: String?
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable {
+        case newCategory
+        case budget(UUID)
+    }
 
     private var year: Int { Calendar.current.component(.year, from: monthDate) }
     private var month: Int { Calendar.current.component(.month, from: monthDate) }
@@ -34,6 +42,23 @@ struct BudgetsView: View {
                 }
                 .listRowBackground(Theme.card)
 
+                Section("Add category") {
+                    HStack {
+                        TextField("New category name", text: $newCategoryName)
+                            .focused($focusedField, equals: .newCategory)
+                            .submitLabel(.done)
+                            .onSubmit(addCategory)
+                        Button("Add") { addCategory() }
+                            .disabled(trimmedNewCategory.isEmpty)
+                    }
+                    if let categoryMessage {
+                        Text(categoryMessage)
+                            .font(.caption)
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+                .listRowBackground(Theme.card)
+
                 Section("Category budgets in JPY") {
                     ForEach(liveCategories, id: \.id) { category in
                         VStack(alignment: .leading, spacing: 8) {
@@ -46,6 +71,7 @@ struct BudgetsView: View {
                             }
                             TextField("0.00", text: binding(for: category))
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .budget(category.id))
                             ProgressView(value: progress(for: category))
                                 .tint(spent(for: category) > budgetAmount(for: category) && budgetAmount(for: category) > 0 ? Theme.accent : Theme.good)
                             Text(remainingText(for: category))
@@ -58,15 +84,41 @@ struct BudgetsView: View {
                 .listRowBackground(Theme.card)
 
                 Section {
-                    Button("Save budgets") { save() }
+                    Button("Save budgets") {
+                        focusedField = nil
+                        save()
+                    }
                 }
                 .listRowBackground(Theme.card)
             }
             .yenifyScreen()
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Budgets")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Save") {
+                        focusedField = nil
+                        save()
+                    }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focusedField = nil }
+                }
+            }
             .onAppear(perform: loadDrafts)
-            .onChange(of: monthDate) { _, _ in loadDrafts() }
+            .onChange(of: monthDate) { _, _ in
+                focusedField = nil
+                loadDrafts()
+            }
+            .onChange(of: categories.count) { _, _ in
+                mergeDraftsForNewCategories()
+            }
         }
+    }
+
+    private var trimmedNewCategory: String {
+        newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var totalBudget: Decimal {
@@ -109,6 +161,29 @@ struct BudgetsView: View {
             next[category.id] = amount == 0 ? "" : Money.format(amount)
         }
         drafts = next
+    }
+
+    private func mergeDraftsForNewCategories() {
+        for category in liveCategories where drafts[category.id] == nil {
+            drafts[category.id] = ""
+        }
+    }
+
+    private func addCategory() {
+        let name = trimmedNewCategory
+        guard !name.isEmpty else { return }
+        if categories.contains(where: { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+            categoryMessage = "That category already exists."
+            return
+        }
+        let category = Category(name: name, sortOrder: categories.count)
+        context.insert(category)
+        try? context.save()
+        drafts[category.id] = ""
+        newCategoryName = ""
+        categoryMessage = nil
+        focusedField = .budget(category.id)
+        WidgetSync.publish(from: context)
     }
 
     private func save() {
